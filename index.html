@@ -1,6 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
-<head>
+<html lang="ja"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>マイWebサイト</title>
@@ -36,14 +35,14 @@
 <body>
 
   <!-- 管理者用バー（ログイン後上部に固定表示） -->
-  <div id="admin-bar">
+  <div id="admin-bar" style="display: none;">
     <div class="admin-controls">
       <div class="tab-group">
         <button class="admin-btn active" id="btn-wysiwyg" onclick="switchMode('wysiwyg')">見たままモード</button>
         <button class="admin-btn" id="btn-html" onclick="switchMode('html')">HTMLモード</button>
       </div>
 
-      <div class="tool-group" id="wysiwyg-tools">
+      <div class="tool-group" id="wysiwyg-tools" style="visibility: visible;">
         <button class="admin-btn" onclick="execCmd('bold')"><b>B</b></button>
         <button class="admin-btn" onclick="execCmd('italic')"><i>I</i></button>
         <button class="admin-btn" onclick="execCmd('insertUnorderedList')">• リスト</button>
@@ -64,17 +63,15 @@
 
   <main class="container">
     <!-- 記事・コンテンツ本文（ここが編集エリアになります） -->
-    <div id="content-area">
-      <h2>ようこそ！</h2>
-      <p>ここに記事やお知らせなどを書いていきます。管理者ログインするとこのテキストを直接書き換えることができます。</p>
-    </div>
+    <div id="content-area" contenteditable="false" class="" style="display: block;"><h2>ようこそ！</h2>
+      <p>ここに記事やお知らせなどを書いていきます。管理者ログインするとこのテキストを直接書き換えることができます。</p></div>
 
     <!-- HTMLモード時のコード編集欄 -->
-    <textarea id="html-editor"></textarea>
+    <textarea id="html-editor" style="display: none;"></textarea>
   </main>
 
   <footer>
-    <p>&copy; 2026 My Website. <span class="admin-link" onclick="loginAdmin()">[管理者]</span></p>
+    <p>© 2026 My Website. <span class="admin-link" onclick="loginAdmin()">[管理者]</span></p>
   </footer>
 
 <script>
@@ -214,5 +211,6 @@
     }
   }
 </script>
-</body>
-</html>
+
+
+</body></html>
