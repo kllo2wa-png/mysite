@@ -176,7 +176,6 @@
     <!-- 左側：記事エリア -->
     <main>
       <article class="article-card">
-        <!-- ▼ このエリア全体が直接クリックして文字を打ち替えられる範囲になります ▼ -->
         <div id="content-area" contenteditable="false">
           <div class="article-date">2026-08-27</div>
           <h2 class="article-title">夜ご飯</h2>
@@ -216,13 +215,10 @@
   </footer>
 
   <script>
-    let currentSha = '';
-
     function checkLoginStatus() {
       if (localStorage.getItem('admin_logged_in') === 'true') {
         document.getElementById('admin-bar').style.display = 'block';
         document.getElementById('content-area').contentEditable = 'true';
-        fetchCurrentSha();
       }
     }
 
@@ -233,32 +229,32 @@
         return;
       }
 
-      // 初回のみ設定情報を保存（2回目以降は自動スキップ）
-      let user = localStorage.getItem('gh_user');
-      let repo = localStorage.getItem('gh_repo');
-      let token = localStorage.getItem('gh_token');
+      // 既存の設定をリセットして再設定させる
+      localStorage.removeItem('gh_user');
+      localStorage.removeItem('gh_repo');
+      localStorage.removeItem('gh_token');
 
-      if (!user || !repo || !token) {
-        user = prompt('【初回のみ】GitHubユーザー名を入力:', 'kllo2wa-png');
-        repo = prompt('【初回のみ】リポジトリ名を入力:', 'mysite');
-        token = prompt('【初回のみ】アクセストークン(ghp_...)を入力:');
+      const user = prompt('GitHubユーザー名を入力:', 'kllo2wa-png');
+      const repo = prompt('リポジトリ名を入力:', 'mysite');
+      const token = prompt('GitHub Personal Access Token (ghp_...) を入力:');
 
-        if (user && repo && token) {
-          localStorage.setItem('gh_user', user);
-          localStorage.setItem('gh_repo', repo);
-          localStorage.setItem('gh_token', token);
-        } else {
-          alert('設定がキャンセルされました');
-          return;
-        }
+      if (user && repo && token) {
+        localStorage.setItem('gh_user', user.trim());
+        localStorage.setItem('gh_repo', repo.trim());
+        localStorage.setItem('gh_token', token.trim());
+        localStorage.setItem('admin_logged_in', 'true');
+        alert('設定を保存しました');
+        location.reload();
+      } else {
+        alert('設定が不完全なためログインをキャンセルしました');
       }
-
-      localStorage.setItem('admin_logged_in', 'true');
-      location.reload();
     }
 
     function logoutAdmin() {
       localStorage.removeItem('admin_logged_in');
+      localStorage.removeItem('gh_user');
+      localStorage.removeItem('gh_repo');
+      localStorage.removeItem('gh_token');
       location.reload();
     }
 
@@ -282,28 +278,29 @@
       }
     }
 
-    async function fetchCurrentSha() {
-      const user = localStorage.getItem('gh_user');
-      const repo = localStorage.getItem('gh_repo');
-      const token = localStorage.getItem('gh_token');
-      try {
-        const res = await fetch(`https://api.github.com/repos/${user}/${repo}/contents/index.html`, {
-          headers: { 'Authorization': `token ${token}` }
-        });
-        const data = await res.json();
-        currentSha = data.sha;
-      } catch (e) {
-        console.error('SHA取得失敗', e);
-      }
-    }
-
     async function saveToGitHub() {
       const user = localStorage.getItem('gh_user');
       const repo = localStorage.getItem('gh_repo');
       const token = localStorage.getItem('gh_token');
 
       if (!user || !repo || !token) {
-        alert('GitHubの設定情報がありません。');
+        alert('GitHubの設定情報が見つかりません。一度ログアウトして再ログインしてください。');
+        return;
+      }
+
+      // 保存直前に毎回リアルタイムでSHA（ファイル識別子）を取得する
+      let sha = '';
+      try {
+        const getRes = await fetch(`https://api.github.com/repos/${user}/${repo}/contents/index.html`, {
+          headers: { 'Authorization': `token ${token}` }
+        });
+        if (!getRes.ok) {
+          throw new Error('トークンが無効、またはリポジトリ情報が見つかりません');
+        }
+        const getData = await getRes.json();
+        sha = getData.sha;
+      } catch (err) {
+        alert('GitHubとの接続に失敗しました: ' + err.message);
         return;
       }
 
@@ -328,7 +325,7 @@
           body: JSON.stringify({
             message: 'Webサイトから記事を更新',
             content: contentB64,
-            sha: currentSha
+            sha: sha
           })
         });
 
@@ -336,7 +333,8 @@
           alert('更新が完了しました！1分ほどで反映されます。');
           location.reload();
         } else {
-          alert('更新に失敗しました。トークンや設定を確認してください。');
+          const errorData = await res.json();
+          alert('更新に失敗しました: ' + (errorData.message || '設定を確認してください'));
         }
       } catch (err) {
         alert('エラーが発生しました: ' + err.message);
