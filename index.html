@@ -176,13 +176,14 @@
     <!-- 左側：記事エリア -->
     <main>
       <article class="article-card">
-        <div class="article-date">2026-08-27</div>
-        <h2 class="article-title">夜ご飯</h2>
-        
-        <!-- 編集可能エリア -->
-        <div id="content-area" contenteditable="false" class="article-body">
-          <p>カメラを持って写真を撮りに出かけなくなり、カメラロールの中で夜ご飯の写真が目立つようになってきたので少し載せてみようと思います。</p>
-          <p><img src="https://via.placeholder.com/600x400" alt="夜ご飯の写真"></p>
+        <!-- ▼ このエリア全体が直接クリックして文字を打ち替えられる範囲になります ▼ -->
+        <div id="content-area" contenteditable="false">
+          <div class="article-date">2026-08-27</div>
+          <h2 class="article-title">夜ご飯</h2>
+          <div class="article-body">
+            <p>カメラを持って写真を撮りに出かけなくなり、カメラロールの中で夜ご飯の写真が目立つようになってきたので少し載せてみようと思います。</p>
+            <p><img src="https://via.placeholder.com/600x400" alt="夜ご飯の写真"></p>
+          </div>
         </div>
       </article>
     </main>
@@ -214,7 +215,7 @@
     <p>&copy; 2026 あたまのなかのひとりごと | <a href="#" onclick="loginAdmin(); return false;">[管理者]</a></p>
   </footer>
 
- <script>
+  <script>
     let currentSha = '';
 
     function checkLoginStatus() {
@@ -243,7 +244,6 @@
         token = prompt('【初回のみ】アクセストークン(ghp_...)を入力:');
 
         if (user && repo && token) {
-          localStorage.getItem('gh_user', user);
           localStorage.setItem('gh_user', user);
           localStorage.setItem('gh_repo', repo);
           localStorage.setItem('gh_token', token);
@@ -262,8 +262,88 @@
       location.reload();
     }
 
-    /* 以下、既存の switchMode, fetchCurrentSha, saveToGitHub 処理 */
-  </script>
+    function switchMode(mode) {
+      const area = document.getElementById('content-area');
+      const btnWysiwyg = document.getElementById('btn-wysiwyg');
+      const btnHtml = document.getElementById('btn-html');
 
+      if (mode === 'html') {
+        area.textContent = area.innerHTML;
+        area.style.whiteSpace = 'pre-wrap';
+        area.style.fontFamily = 'monospace';
+        btnWysiwyg.classList.remove('active');
+        btnHtml.classList.add('active');
+      } else {
+        area.innerHTML = area.textContent;
+        area.style.whiteSpace = 'normal';
+        area.style.fontFamily = 'inherit';
+        btnHtml.classList.remove('active');
+        btnWysiwyg.classList.add('active');
+      }
+    }
+
+    async function fetchCurrentSha() {
+      const user = localStorage.getItem('gh_user');
+      const repo = localStorage.getItem('gh_repo');
+      const token = localStorage.getItem('gh_token');
+      try {
+        const res = await fetch(`https://api.github.com/repos/${user}/${repo}/contents/index.html`, {
+          headers: { 'Authorization': `token ${token}` }
+        });
+        const data = await res.json();
+        currentSha = data.sha;
+      } catch (e) {
+        console.error('SHA取得失敗', e);
+      }
+    }
+
+    async function saveToGitHub() {
+      const user = localStorage.getItem('gh_user');
+      const repo = localStorage.getItem('gh_repo');
+      const token = localStorage.getItem('gh_token');
+
+      if (!user || !repo || !token) {
+        alert('GitHubの設定情報がありません。');
+        return;
+      }
+
+      const area = document.getElementById('content-area');
+      if (document.getElementById('btn-html').classList.contains('active')) {
+        area.innerHTML = area.textContent;
+      }
+
+      const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const utf8Bytes = new TextEncoder().encode(fullHtml);
+      let binary = '';
+      utf8Bytes.forEach(b => binary += String.fromCharCode(b));
+      const contentB64 = btoa(binary);
+
+      try {
+        const res = await fetch(`https://api.github.com/repos/${user}/${repo}/contents/index.html`, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `token ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            message: 'Webサイトから記事を更新',
+            content: contentB64,
+            sha: currentSha
+          })
+        });
+
+        if (res.ok) {
+          alert('更新が完了しました！1分ほどで反映されます。');
+          location.reload();
+        } else {
+          alert('更新に失敗しました。トークンや設定を確認してください。');
+        }
+      } catch (err) {
+        alert('エラーが発生しました: ' + err.message);
+      }
+    }
+
+    window.onload = checkLoginStatus;
+  </script>
 </body>
 </html>
