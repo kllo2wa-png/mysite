@@ -38,11 +38,11 @@
   <div id="admin-bar" style="display: none;">
     <div class="admin-controls">
       <div class="tab-group">
-        <button class="admin-btn active" id="btn-wysiwyg" onclick="switchMode('wysiwyg')">見たままモード</button>
-        <button class="admin-btn" id="btn-html" onclick="switchMode('html')">HTMLモード</button>
+        <button class="admin-btn" id="btn-wysiwyg" onclick="switchMode('wysiwyg')">見たままモード</button>
+        <button class="admin-btn active" id="btn-html" onclick="switchMode('html')">HTMLモード</button>
       </div>
 
-      <div class="tool-group" id="wysiwyg-tools" style="visibility: visible;">
+      <div class="tool-group" id="wysiwyg-tools" style="visibility: hidden;">
         <button class="admin-btn" onclick="execCmd('bold')"><b>B</b></button>
         <button class="admin-btn" onclick="execCmd('italic')"><i>I</i></button>
         <button class="admin-btn" onclick="execCmd('insertUnorderedList')">• リスト</button>
@@ -63,11 +63,348 @@
 
   <main class="container">
     <!-- 記事・コンテンツ本文（ここが編集エリアになります） -->
-    <div id="content-area" contenteditable="false" class="" style="display: block;"><h2>ようこそ！</h2>
-      <p>ここに記事やお知らせなどを書いていきます。管理者ログインするとこのテキストを直接書き換えることができます。</p></div>
+    <div id="content-area" contenteditable="false" class="" style="display: none;">
+
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>あたまのなかのひとりごと</title>
+  <style>
+    /* 全体リセット・ベース設定 */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", "Hiragino Kaku Gothic ProN", "Hiragino Sans", MeiYo, sans-serif;
+      background-color: #f7f7f7;
+      color: #333333;
+      line-height: 1.8;
+    }
+
+    /* 管理バー (編集時固定) */
+    #admin-bar {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      background: #222;
+      color: #fff;
+      padding: 10px 15px;
+      z-index: 1000;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+    .admin-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .admin-btn {
+      padding: 5px 12px; border: none; border-radius: 4px;
+      cursor: pointer; background: #444; color: #fff; font-size: 13px;
+    }
+    .admin-btn.active { background: #007bff; }
+    .save-btn { background: #28a745; font-weight: bold; }
+
+    /* ブログヘッダー */
+    header {
+      background: #ffffff;
+      padding: 60px 20px 40px;
+      text-align: center;
+      border-bottom: 1px solid #eef0f2;
+    }
+    header h1 {
+      font-size: 28px;
+      font-weight: normal;
+      letter-spacing: 2px;
+      color: #222;
+    }
+
+    /* メインレイアウト (2カラム) */
+    .container {
+      max-width: 960px;
+      margin: 40px auto;
+      padding: 0 20px;
+      display: flex;
+      gap: 40px;
+    }
+
+    /* メイン記事エリア */
+    main {
+      flex: 1;
+      min-width: 0;
+    }
+    .article-card {
+      background: #ffffff;
+      border-radius: 4px;
+      padding: 30px;
+      margin-bottom: 30px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .article-date {
+      font-size: 13px;
+      color: #888888;
+      margin-bottom: 8px;
+    }
+    .article-title {
+      font-size: 24px;
+      font-weight: bold;
+      margin-bottom: 20px;
+      color: #222222;
+    }
+    .article-body {
+      font-size: 15px;
+      color: #444444;
+    }
+    .article-body img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 4px;
+      margin: 20px 0;
+    }
+
+    /* サイドバー */
+    aside {
+      width: 260px;
+      flex-shrink: 0;
+    }
+    .widget {
+      margin-bottom: 35px;
+    }
+    .widget-title {
+      font-size: 14px;
+      font-weight: bold;
+      color: #555;
+      margin-bottom: 12px;
+    }
+    .profile-card {
+      text-align: left;
+    }
+    .profile-img {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: #eee;
+      margin-bottom: 10px;
+      object-fit: cover;
+    }
+    .profile-name {
+      font-weight: bold;
+      font-size: 14px;
+      color: #333;
+    }
+    .profile-id {
+      font-size: 12px;
+      color: #28a745;
+      margin-bottom: 8px;
+    }
+    .profile-desc {
+      font-size: 13px;
+      color: #666;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+
+    /* フッター */
+    footer {
+      text-align: center;
+      padding: 40px 20px;
+      font-size: 12px;
+      color: #aaa;
+    }
+    footer a { color: #aaa; text-decoration: none; }
+
+    /* レスポンシブ (スマホ対応) */
+    @media (max-width: 768px) {
+      .container { flex-direction: column; }
+      aside { width: 100%; }
+    }
+  </style>
+
+
+
+  <!-- 管理者バー -->
+  <div id="admin-bar">
+    <div class="admin-controls">
+      <button class="admin-btn active" id="btn-wysiwyg" onclick="switchMode('wysiwyg')">見たままモード</button>
+      <button class="admin-btn" id="btn-html" onclick="switchMode('html')">HTMLモード</button>
+      <button class="admin-btn save-btn" onclick="saveToGitHub()">保存して更新 (GitHub)</button>
+      <button class="admin-btn" onclick="logoutAdmin()" style="background:#dc3545;">ログアウト</button>
+    </div>
+  </div>
+
+  <!-- ブログヘッダー -->
+  <header>
+    <h1>あたまのなかのひとりごと</h1>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <div class="container">
+    
+    <!-- 左側：記事エリア -->
+    <main>
+      <article class="article-card">
+        <div class="article-date">2026-08-27</div>
+        <h2 class="article-title">夜ご飯</h2>
+        
+        <!-- 編集可能エリア -->
+        <div id="content-area" contenteditable="false" class="article-body">
+          <p>カメラを持って写真を撮りに出かけなくなり、カメラロールの中で夜ご飯の写真が目立つようになってきたので少し載せてみようと思います。</p>
+          <p><img src="https://via.placeholder.com/600x400" alt="夜ご飯の写真"></p>
+        </div>
+      </article>
+    </main>
+
+    <!-- 右側：サイドバー -->
+    <aside>
+      <div class="widget">
+        <div class="widget-title">プロフィール</div>
+        <div class="profile-card">
+          <img src="https://via.placeholder.com/80" alt="プロフィール画像" class="profile-img">
+          <div class="profile-name">わじゅ</div>
+          <div class="profile-id">(id:kazu_ki)</div>
+          <div class="profile-desc">このブログについて</div>
+        </div>
+      </div>
+
+      <div class="widget">
+        <div class="widget-title">検索</div>
+        <div class="search-box">
+          <input type="text" placeholder="記事を検索">
+        </div>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- フッター -->
+  <footer>
+    <p>© 2026 あたまのなかのひとりごと | <a href="#" onclick="loginAdmin(); return false;">[管理者]</a></p>
+  </footer>
+
+  <script>
+    let currentSha = '';
+    const GITHUB_USER = localStorage.getItem('gh_user') || '';
+    const GITHUB_REPO = localStorage.getItem('gh_repo') || '';
+    const GITHUB_TOKEN = localStorage.getItem('gh_token') || '';
+
+    function checkLoginStatus() {
+      if (localStorage.getItem('admin_logged_in') === 'true') {
+        document.getElementById('admin-bar').style.display = 'block';
+        document.getElementById('content-area').contentEditable = 'true';
+        fetchCurrentSha();
+      }
+    }
+
+    function loginAdmin() {
+      const pass = prompt('管理者パスワードを入力してください:');
+      if (pass === 'admin') {
+        const user = prompt('GitHubユーザー名を入力:', GITHUB_USER);
+        const repo = prompt('リポジトリ名を入力:', GITHUB_REPO);
+        const token = prompt('GitHub Personal Access Tokenを入力:', GITHUB_TOKEN);
+        
+        if (user && repo && token) {
+          localStorage.setItem('gh_user', user);
+          localStorage.setItem('gh_repo', repo);
+          localStorage.setItem('gh_token', token);
+          localStorage.setItem('admin_logged_in', 'true');
+          location.reload();
+        }
+      } else {
+        alert('パスワードが違います');
+      }
+    }
+
+    function logoutAdmin() {
+      localStorage.removeItem('admin_logged_in');
+      location.reload();
+    }
+
+    function switchMode(mode) {
+      const area = document.getElementById('content-area');
+      const btnWysiwyg = document.getElementById('btn-wysiwyg');
+      const btnHtml = document.getElementById('btn-html');
+
+      if (mode === 'html') {
+        area.textContent = area.innerHTML;
+        area.style.whiteSpace = 'pre-wrap';
+        area.style.fontFamily = 'monospace';
+        btnWysiwyg.classList.remove('active');
+        btnHtml.classList.add('active');
+      } else {
+        area.innerHTML = area.textContent;
+        area.style.whiteSpace = 'normal';
+        area.style.fontFamily = 'inherit';
+        btnHtml.classList.remove('active');
+        btnWysiwyg.classList.add('active');
+      }
+    }
+
+    async function fetchCurrentSha() {
+      const user = localStorage.getItem('gh_user');
+      const repo = localStorage.getItem('gh_repo');
+      const token = localStorage.getItem('gh_token');
+      try {
+        const res = await fetch(`https://api.github.com/repos/${user}/${repo}/contents/index.html`, {
+          headers: { 'Authorization': `token ${token}` }
+        });
+        const data = await res.json();
+        currentSha = data.sha;
+      } catch (e) {
+        console.error('SHA取得失敗', e);
+      }
+    }
+
+    async function saveToGitHub() {
+      const user = localStorage.getItem('gh_user');
+      const repo = localStorage.getItem('gh_repo');
+      const token = localStorage.getItem('gh_token');
+
+      if (!user || !repo || !token) {
+        alert('GitHubの設定情報がありません。');
+        return;
+      }
+
+      const area = document.getElementById('content-area');
+      if (document.getElementById('btn-html').classList.contains('active')) {
+        area.innerHTML = area.textContent;
+      }
+
+      const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const utf8Bytes = new TextEncoder().encode(fullHtml);
+      let binary = '';
+      utf8Bytes.forEach(b => binary += String.fromCharCode(b));
+      const contentB64 = btoa(binary);
+
+      try {
+        const res = await fetch(`https://api.github.com/repos/${user}/${repo}/contents/index.html`, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `token ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            message: 'Webサイトから記事を更新',
+            content: contentB64,
+            sha: currentSha
+          })
+        });
+
+        if (res.ok) {
+          alert('更新が完了しました！1分ほどで反映されます。');
+          location.reload();
+        } else {
+          alert('更新に失敗しました。トークンや設定を確認してください。');
+        }
+      } catch (err) {
+        alert('エラーが発生しました: ' + err.message);
+      }
+    }
+
+    window.onload = checkLoginStatus;
+  </script>
+
+</div>
 
     <!-- HTMLモード時のコード編集欄 -->
-    <textarea id="html-editor" style="display: none;"></textarea>
+    <textarea id="html-editor" style="display: block;"></textarea>
   </main>
 
   <footer>
