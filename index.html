@@ -1,71 +1,6 @@
 <!DOCTYPE html>
-<html lang="ja"><head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>マイWebサイト</title>
-  <style>
-    /* 全体・サイト用スタイル */
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: "Helvetica Neue", Arial, sans-serif; line-height: 1.6; color: #333; background-color: #f8f9fa; padding-bottom: 60px; }
-    .container { max-width: 800px; margin: 0 auto; padding: 0 20px; }
-    
-    header { background: #fff; border-bottom: 1px solid #e9ecef; padding: 20px 0; text-align: center; }
-    footer { text-align: center; padding: 30px 0; font-size: 0.85rem; color: #888; border-top: 1px solid #e9ecef; margin-top: 40px; }
-    .admin-link { color: #ccc; text-decoration: none; font-size: 0.75rem; margin-left: 10px; cursor: pointer; }
-
-    /* メインコンテンツエリア */
-    #content-area { background: #fff; padding: 30px; margin: 30px 0; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); min-height: 300px; outline: none; }
-    
-    /* 編集モード専用コントロール（初期は非表示） */
-    #admin-bar { display: none; position: fixed; top: 0; left: 0; width: 100%; background: #222; color: #fff; padding: 10px 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.3); z-index: 1000; }
-    .admin-controls { max-width: 800px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-    .tab-group, .tool-group { display: flex; gap: 5px; }
-    .admin-btn { padding: 6px 12px; border: none; border-radius: 4px; background: #444; color: #fff; cursor: pointer; font-size: 0.85rem; }
-    .admin-btn.active { background: #0066cc; }
-    .save-btn { background: #28a745; font-weight: bold; }
-    .save-btn:hover { background: #218838; }
-
-    /* HTMLモード編集用テキストエリア */
-    #html-editor { display: none; width: 100%; height: 350px; font-family: monospace; font-size: 14px; background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 6px; border: 1px solid #444; }
-    
-    /* 編集可能時の枠線ハイライト */
-    .editing-active { border: 2px dashed #0066cc !important; }
-  </style>
-</head>
-<body>
-
-  <!-- 管理者用バー（ログイン後上部に固定表示） -->
-  <div id="admin-bar" style="display: none;">
-    <div class="admin-controls">
-      <div class="tab-group">
-        <button class="admin-btn" id="btn-wysiwyg" onclick="switchMode('wysiwyg')">見たままモード</button>
-        <button class="admin-btn active" id="btn-html" onclick="switchMode('html')">HTMLモード</button>
-      </div>
-
-      <div class="tool-group" id="wysiwyg-tools" style="visibility: hidden;">
-        <button class="admin-btn" onclick="execCmd('bold')"><b>B</b></button>
-        <button class="admin-btn" onclick="execCmd('italic')"><i>I</i></button>
-        <button class="admin-btn" onclick="execCmd('insertUnorderedList')">• リスト</button>
-      </div>
-
-      <div>
-        <button class="admin-btn save-btn" onclick="saveToGitHub()">保存して更新 (GitHub)</button>
-        <button class="admin-btn" onclick="logoutAdmin()" style="background:#dc3545;">ログアウト</button>
-      </div>
-    </div>
-  </div>
-
-  <header>
-    <div class="container">
-      <h1>マイWebサイト</h1>
-    </div>
-  </header>
-
-  <main class="container">
-    <!-- 記事・コンテンツ本文（ここが編集エリアになります） -->
-    <div id="content-area" contenteditable="false" class="" style="display: none;">
-
-
+<html lang="ja">
+<head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>あたまのなかのひとりごと</title>
@@ -217,8 +152,8 @@
       aside { width: 100%; }
     }
   </style>
-
-
+</head>
+<body>
 
   <!-- 管理者バー -->
   <div id="admin-bar">
@@ -276,7 +211,7 @@
 
   <!-- フッター -->
   <footer>
-    <p>© 2026 あたまのなかのひとりごと | <a href="#" onclick="loginAdmin(); return false;">[管理者]</a></p>
+    <p>&copy; 2026 あたまのなかのひとりごと | <a href="#" onclick="loginAdmin(); return false;">[管理者]</a></p>
   </footer>
 
   <script>
@@ -400,154 +335,5 @@
 
     window.onload = checkLoginStatus;
   </script>
-
-</div>
-
-    <!-- HTMLモード時のコード編集欄 -->
-    <textarea id="html-editor" style="display: block;"></textarea>
-  </main>
-
-  <footer>
-    <p>© 2026 My Website. <span class="admin-link" onclick="loginAdmin()">[管理者]</span></p>
-  </footer>
-
-<script>
-  // 設定情報
-  const ADMIN_PASSWORD = "admin"; // 簡易パスワード（自由に書き換えてください）
-  
-  // GitHub連携設定（ログイン後にブラウザのLocalStorageに安全に保持させます）
-  let githubConfig = JSON.parse(localStorage.getItem('gh_config')) || { owner: '', repo: '', path: 'index.html', token: '' };
-
-  const contentArea = document.getElementById('content-area');
-  const htmlEditor = document.getElementById('html-editor');
-  const adminBar = document.getElementById('admin-bar');
-  const wysiwygTools = document.getElementById('wysiwyg-tools');
-
-  // ページ読み込み時にログイン状態かチェック
-  if (sessionStorage.getItem('isAdmin') === 'true') {
-    enableAdminMode();
-  }
-
-  // 1. 管理者ログイン処理
-  function loginAdmin() {
-    const inputPass = prompt("管理者パスワードを入力してください:");
-    if (inputPass === ADMIN_PASSWORD) {
-      sessionStorage.setItem('isAdmin', 'true');
-      
-      // GitHub設定が未登録なら入力してもらう
-      if (!githubConfig.token) {
-        githubConfig.owner = prompt("GitHubユーザー名を入力してください:", githubConfig.owner || "");
-        githubConfig.repo = prompt("リポジトリ名（例: my-site）を入力してください:", githubConfig.repo || "");
-        githubConfig.token = prompt("GitHub Personal Access Tokenを入力してください:", "");
-        localStorage.setItem('gh_config', JSON.stringify(githubConfig));
-      }
-
-      enableAdminMode();
-    } else if (inputPass !== null) {
-      alert("パスワードが違います。");
-    }
-  }
-
-  // 管理者モードの有効化
-  function enableAdminMode() {
-    adminBar.style.display = 'block';
-    contentArea.contentEditable = "true";
-    contentArea.classList.add('editing-active');
-  }
-
-  // ログアウト
-  function logoutAdmin() {
-    sessionStorage.removeItem('isAdmin');
-    location.reload();
-  }
-
-  // 2. モード切り替え（見たまま ⇔ HTML）
-  function switchMode(mode) {
-    if (mode === 'html') {
-      htmlEditor.value = contentArea.innerHTML.trim();
-      contentArea.style.display = 'none';
-      htmlEditor.style.display = 'block';
-      wysiwygTools.style.visibility = 'hidden';
-      
-      document.getElementById('btn-html').classList.add('active');
-      document.getElementById('btn-wysiwyg').classList.remove('active');
-    } else {
-      contentArea.innerHTML = htmlEditor.value;
-      htmlEditor.style.display = 'none';
-      contentArea.style.display = 'block';
-      wysiwygTools.style.visibility = 'visible';
-
-      document.getElementById('btn-wysiwyg').classList.add('active');
-      document.getElementById('btn-html').classList.remove('active');
-    }
-  }
-
-  // 文字装飾処理
-  function execCmd(command) {
-    document.execCommand(command, false, null);
-  }
-
-  // 3. GitHub APIを使用した「保存＆自動更新」処理
-  async function saveToGitHub() {
-    // HTMLモード表示中なら内容を戻しておく
-    if (htmlEditor.style.display === 'block') {
-      contentArea.innerHTML = htmlEditor.value;
-    }
-
-    // 保存用に一時的な編集表示を解除したHTMLを生成
-    contentArea.contentEditable = "false";
-    contentArea.classList.remove('editing-active');
-    adminBar.style.display = 'none';
-
-    // 画面全体の最新HTMLコードを取得
-    const fullHTML = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
-
-    // 編集状態を再開
-    enableAdminMode();
-
-    if (!githubConfig.token) {
-      alert("GitHubの連携情報が設定されていません。");
-      return;
-    }
-
-    try {
-      const url = `https://api.github.com/repos/${githubConfig.owner}/${githubConfig.repo}/contents/${githubConfig.path}`;
-
-      // 現在のファイルのSHA（更新識別子）を取得
-      const getFileRes = await fetch(url, {
-        headers: { Authorization: `token ${githubConfig.token}` }
-      });
-      const fileData = await getFileRes.json();
-      const sha = fileData.sha;
-
-      // UTF-8文字列をBase64に変換する関数
-      const utf8ToBase64 = (str) => btoa(encodeURIComponent(str).replace(/%([0-9A-F]{2})/g, (match, p1) => String.fromCharCode('0x' + p1)));
-
-      // GitHubのファイルを上書き更新
-      const updateRes = await fetch(url, {
-        method: 'PUT',
-        headers: {
-          Authorization: `token ${githubConfig.token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          message: "サイトのコンテンツを更新 (Webエディターより)",
-          content: utf8ToBase64(fullHTML),
-          sha: sha
-        })
-      });
-
-      if (updateRes.ok) {
-        alert("更新が完了しました！\nCloudflare Pagesの自動デプロイが開始されたため、1分ほどで反映されます。");
-      } else {
-        alert("更新に失敗しました。GitHubの設定情報またはトークンを確認してください。");
-      }
-    } catch (err) {
-      console.error(err);
-      alert("エラーが発生しました: " + err.message);
-    }
-  }
-</script>
-
-
-</body></html>
+</body>
+</html>
